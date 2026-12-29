@@ -1,5 +1,5 @@
-const CACHE = 'palco-receiver-v5'
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './logo-louvor-ja.svg', './logo-piano-louvorja.png', './splash-palco.jpg', './bg-fallback.png']
+const CACHE = 'palco-receiver-v0.6.0'
+const SHELL = ['./', './index.html', './i18n.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './logo-louvor-ja.svg', './logo-piano-louvorja.png', './splash-palco.jpg', './bg-fallback.png']
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)))
