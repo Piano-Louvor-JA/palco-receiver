@@ -121,6 +121,14 @@ tag, o canal de updates publica sozinho:
    troca de nome da organização. As demais versões **não têm updater**: a
    atualização é pelo pacote da loja/release ou abrindo o canal no navegador.
 
+Use versionamento semântico: `PATCH` para correções compatíveis, `MINOR`
+para novas funcionalidades (incluindo idiomas) e `MAJOR` para mudanças
+incompatíveis. A versão 0.6.0 adiciona italiano, neerlandês e polonês.
+Mantenha a mesma versão no canal e nos pacotes, incremente sempre o build
+Android e crie as tags `vX.Y.Z`, `webos-vX.Y.Z`, `tizen-vX.Y.Z` e
+`androidtv-vX.Y.Z` no mesmo commit aprovado da `main`. Tags publicadas
+são imutáveis; alterações posteriores exigem uma nova versão.
+
 Envie cada tag em uma chamada de `git push` separada. O GitHub não gera os
 eventos de publicação quando mais de três tags são enviadas no mesmo push.
 
