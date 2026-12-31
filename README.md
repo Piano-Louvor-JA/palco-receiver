@@ -92,6 +92,19 @@ https://github.com/Piano-Louvor-JA/palco-receiver/releases
 (repo privado: asset URL exige token — para download direto da TV use Dev
 Mode/scp, ou aguarde publicação em loja).
 
+## CI das PRs
+
+- **Validate receiver:** paridade entre as TVs, conexão, controle remoto,
+  transições, telemetria e sintaxe aceita pelas TVs antigas.
+- **webOS IPK** e **Tizen WGT:** empacotados em toda PR.
+- **Android TV APK:** analyze e testes em toda PR. Em PR para `staging`, o APK
+  só é compilado quando mudam `androidtv/android/`, `androidtv/pubspec.*` ou o
+  `ci.yml`. O push em `staging`, a PR para `main` e as tags sempre compilam.
+- **Quality Gate:** exige sucesso em todos os anteriores.
+
+Sem meta de cobertura: crie teste para bug real ou para o que protege a
+projeção, não para subir percentual.
+
 ## Runbook de release (auto-update)
 
 Fluxo da org: `feat/* → PR → staging → PR → main → tag v*`. A partir da
