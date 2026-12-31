@@ -163,11 +163,35 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.release_tag || github.ref }}
+          fetch-depth: 0
+
+      # O APK leva cerca de 4 min. Em PR para staging ele só é compilado quando a
+      # parte nativa, as dependências ou este workflow mudam. O push em staging,
+      # a promoção para main e as tags sempre compilam.
+      - name: Precisa compilar o APK?
+        id: apk
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          build=true
+          if [[ "$EVENT" == pull_request && "$BASE_REF" == staging ]]; then
+            changed=$(git diff --name-only "$BASE_SHA...HEAD")
+            if ! grep -qE '^(androidtv/(android/|pubspec\.(yaml|lock)$)|\.github/workflows/ci\.yml$)' <<< "$changed"; then
+              build=false
+              echo "::notice::APK não compilado: a PR não muda a parte nativa nem as dependências."
+            fi
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-java@v6
+        if: steps.apk.outputs.build == 'true'
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
 
       - uses: subosito/flutter-action@v2
         with:
@@ -187,12 +211,14 @@ jobs:
         run: flutter test
 
       - name: Configurar identidade de parceiro do Palco
+        if: steps.apk.outputs.build == 'true'
         env:
           PARTNER_KEY_STG: ${{ secrets.PARTNER_KEY_STG }}
           PARTNER_KEY_PROD: ${{ secrets.PARTNER_KEY_PROD }}
         run: node scripts/configure-partner-key.mjs
 
       - name: Build APK release
+        if: steps.apk.outputs.build == 'true'
         working-directory: androidtv
         run: |
           if [[ "$GITHUB_EVENT_NAME" == "pull_request" && "$GITHUB_HEAD_REF" == "fix/43-androidtv-local-connection" ]]; then
@@ -205,6 +231,7 @@ jobs:
              build/app/outputs/flutter-apk/PalcoLouvorJA-AndroidTV-${VERSION}.apk
 
       - name: Upload artifact
+        if: steps.apk.outputs.build == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: PalcoLouvorJA-AndroidTV
@@ -276,3 +303,21 @@ jobs:
         with:
           tag_name: ${{ inputs.release_tag || github.ref_name }}
           files: com.piano.louvorja.palco_*.wgt
+
+  quality-gate:
+    name: Quality Gate
+    needs: [validate, webos-package, androidtv-package, tizen-package]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Exige sucesso em todos os jobs
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Resultados: $RESULTS"
+          for result in $RESULTS; do
+            if [ "$result" != success ]; then
+              echo "::error::Há job que falhou, foi cancelado ou não rodou."
+              exit 1
+            fi
+          done
